@@ -101,6 +101,7 @@ function addSignature(event) {
 
     function setSig() {
       item.body.setSignatureAsync(html, { coercionType: Office.CoercionType.Html }, function () {
+        // Mark the email so the Exchange fallback rule knows not to add a second copy.
         try {
           if (item.internetHeaders && item.internetHeaders.setAsync) {
             item.internetHeaders.setAsync({ "x-medlock-signature": "addin" }, function () { done(); });
@@ -111,6 +112,7 @@ function addSignature(event) {
       });
     }
 
+    // Switch off any old personal Outlook signature on this email so there's only one.
     try {
       if (item.disableClientSignatureAsync) {
         item.disableClientSignatureAsync(function () { setSig(); });
@@ -124,5 +126,6 @@ function addSignature(event) {
 function onNewMessageComposeHandler(event) { addSignature(event); }
 function onMessageFromChangedHandler(event) { addSignature(event); }
 
+// Required so Outlook can find the handlers (classic Outlook on Windows uses this file directly).
 Office.actions.associate("onNewMessageComposeHandler", onNewMessageComposeHandler);
 Office.actions.associate("onMessageFromChangedHandler", onMessageFromChangedHandler);
