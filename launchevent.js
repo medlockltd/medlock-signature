@@ -42,15 +42,17 @@ function buildSignature(key, mobile) {
   phones += '<b style="color:' + R + '">T</b> <a href="tel:+441323693093" ' + a + '>01323 693093</a>';
 
   // Hidden tag on phone-added signatures so the Exchange backup rule knows not to add a second copy.
-  var tag = mobile ? '<span style="display:none;font-size:0;line-height:0;max-height:0;overflow:hidden;mso-hide:all;color:#FFFFFF">MDLSIGM7Q</span>' : '';
-  return tag +
+  // On phones, a hidden tag goes in the zero-size spacer cell (the iPhone app keeps that cell)
+  // so the Exchange backup rule knows not to add a second copy.
+  var spacer = mobile ? '<span style="font-size:0;line-height:0;color:#FFFFFF">MDLSIGM7Q</span>' : '&nbsp;';
+  return '' +
     '<p style="' + F + 'font-size:14px;line-height:20px;color:#1F1F1F;margin:0 0 16px 0">Kind regards,</p>' +
     '<table cellpadding="0" cellspacing="0" border="0" width="600" style="border-collapse:collapse;width:600px">' +
     '<tr>' +
       '<td valign="middle" width="160" style="width:160px;padding:0">' +
         '<a href="https://www.medlockltd.com"><img src="' + LOGO + '" width="160" height="77" alt="MEDLOCK LIMITED" style="display:block;border:0;width:160px;height:77px"></a>' +
       '</td>' +
-      '<td width="18" style="width:18px;font-size:0;line-height:0">&nbsp;</td>' +
+      '<td width="18" style="width:18px;font-size:0;line-height:0">' + spacer + '</td>' +
       '<td valign="middle" width="404" style="width:404px;border-left:3px solid ' + R + ';padding:0 0 0 18px">' +
         '<table cellpadding="0" cellspacing="0" border="0">' +
           '<tr><td style="' + F + 'font-size:15px;line-height:20px;color:#1F1F1F;font-weight:bold">' + p[0] + '</td></tr>' +
