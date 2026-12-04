@@ -10,6 +10,9 @@
  * Use null for the phone if there's no mobile (it then shows just T).
  */
 
+// Lets Office (especially Outlook on iPhone/Android) know the add-in has loaded.
+Office.onReady();
+
 var LOGO = "https://static1.squarespace.com/static/6a982e8173052513fde19e9c/t/6b1027c9781fa47dc9cb6e3a/1796220873264/medlock-email-logo.png";
 
 var PEOPLE = {
@@ -76,40 +79,60 @@ function keyFor(address) {
 }
 
 function getSender(item, callback) {
-  var fallback = Office.context.mailbox.userProfile.emailAddress;
+  var fallback = "";
+  try { fallback = Office.context.mailbox.userProfile.emailAddress; } catch (e) { /* ignore */ }
+  var answered = false;
+  function answer(addr) { if (!answered) { answered = true; callback(addr || fallback); } }
+  // If Outlook doesn't say who it's from within 3 seconds, use the signed-in user.
+  setTimeout(function () { answer(fallback); }, 3000);
   try {
     if (item.from && item.from.getAsync) {
       item.from.getAsync(function (r) {
-        var addr = (r.status === Office.AsyncResultStatus.Succeeded && r.value && r.value.emailAddress) ? r.value.emailAddress : fallback;
-        callback(addr);
+        answer((r && r.status === Office.AsyncResultStatus.Succeeded && r.value && r.value.emailAddress) ? r.value.emailAddress : fallback);
       });
       return;
     }
   } catch (e) { /* fall through */ }
-  callback(fallback);
+  answer(fallback);
+}
+
+function isMobile() {
+  try {
+    var p = Office.context.platform;
+    return p === Office.PlatformType.iOS || p === Office.PlatformType.Android;
+  } catch (e) { return false; }
 }
 
 function addSignature(event) {
   var item = Office.context.mailbox.item;
   var finished = false;
-  function done() { if (!finished) { finished = true; event.completed(); } }
+  function done() { if (!finished) { finished = true; try { event.completed(); } catch (e) { /* ignore */ } } }
+  // Never leave Outlook waiting: finish after 20 seconds whatever happens.
+  setTimeout(done, 20000);
 
   getSender(item, function (address) {
     var key = keyFor(address);
     if (!key) { done(); return; }
     var html = buildSignature(key);
+    var mobile = isMobile();
+
+    function markHeader() {
+      // Mark the email so the Exchange fallback rule knows not to add a second copy.
+      // (Not available in Outlook on iPhone/Android, so skipped there.)
+      if (mobile) { done(); return; }
+      try {
+        if (item.internetHeaders && item.internetHeaders.setAsync) {
+          item.internetHeaders.setAsync({ "x-medlock-signature": "addin" }, function () { done(); });
+          return;
+        }
+      } catch (e) { /* ignore */ }
+      done();
+    }
 
     function setSig() {
-      item.body.setSignatureAsync(html, { coercionType: Office.CoercionType.Html }, function () {
-        // Mark the email so the Exchange fallback rule knows not to add a second copy.
-        try {
-          if (item.internetHeaders && item.internetHeaders.setAsync) {
-            item.internetHeaders.setAsync({ "x-medlock-signature": "addin" }, function () { done(); });
-            return;
-          }
-        } catch (e) { /* ignore */ }
-        done();
-      });
+      try {
+        item.body.setSignatureAsync(html, { coercionType: Office.CoercionType.Html }, function () { markHeader(); });
+      } catch (e) { done(); }
     }
 
     // Switch off any old personal Outlook signature on this email so there's only one.
