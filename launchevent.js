@@ -30,7 +30,7 @@ var PEOPLE = {
 var F = "font-family:Arial,sans-serif;";
 var R = "#7A0000";
 
-function buildSignature(key) {
+function buildSignature(key, mobile) {
   var p = PEOPLE[key];
   if (!p) { return null; }
   var email = key + "@medlockltd.com";
@@ -41,7 +41,9 @@ function buildSignature(key) {
   }
   phones += '<b style="color:' + R + '">T</b> <a href="tel:+441323693093" ' + a + '>01323 693093</a>';
 
-  return '' +
+  // Hidden tag on phone-added signatures so the Exchange backup rule knows not to add a second copy.
+  var tag = mobile ? '<span style="display:none;font-size:0;line-height:0;max-height:0;overflow:hidden;mso-hide:all;color:#FFFFFF">MDLSIGM7Q</span>' : '';
+  return tag +
     '<p style="' + F + 'font-size:14px;line-height:20px;color:#1F1F1F;margin:0 0 16px 0">Kind regards,</p>' +
     '<table cellpadding="0" cellspacing="0" border="0" width="600" style="border-collapse:collapse;width:600px">' +
     '<tr>' +
@@ -113,8 +115,8 @@ function addSignature(event) {
   getSender(item, function (address) {
     var key = keyFor(address);
     if (!key) { done(); return; }
-    var html = buildSignature(key);
     var mobile = isMobile();
+    var html = buildSignature(key, mobile);
 
     function markHeader() {
       // Mark the email so the Exchange fallback rule knows not to add a second copy.
